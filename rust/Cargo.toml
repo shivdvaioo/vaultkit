@@ -1,0 +1,26 @@
+[package]
+name = "vaultkit_core"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+description = "Encrypted key-value storage in one file: AES-256-GCM, Argon2id, tamper detection."
+license = "MIT"
+repository = "https://github.com/shivdvaioo/vaultkit"
+
+[dependencies]
+aes-gcm = { version = "0.11.1", default-features = false, features = ["aes", "alloc", "zeroize"] }
+argon2 = { version = "0.6.0", default-features = false, features = ["alloc", "zeroize"] }
+getrandom = "0.4.4"
+thiserror = "2"
+zeroize = "1.9"
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+# Key derivation is unusably slow without optimization, also in tests.
+[profile.dev.package."*"]
+opt-level = 3
