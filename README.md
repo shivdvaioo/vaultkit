@@ -88,7 +88,7 @@ secrets: up to 16 MiB for one value, and best with far less in total. Only one
 ## Speed
 
 Typical time on an Apple silicon Mac, with 100 other values of 1 KB in the vault.
-Phone numbers will follow.
+Numbers from real phones will follow.
 
 | | |
 |---|---|

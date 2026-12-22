@@ -74,6 +74,8 @@ jobs:
         with:
           flutter-version: 3.44.7
           cache: true
+      - run: flutter pub get
+        working-directory: .
       - run: dart format --output=none --set-exit-if-changed ../lib ../hook .
       - run: flutter analyze ..
       # Build first, so the emulator does not compete with Gradle.
