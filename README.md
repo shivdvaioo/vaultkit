@@ -87,14 +87,17 @@ secrets: up to 16 MiB for one value, and best with far less in total. Only one
 
 ## Speed
 
-Typical time on an Apple silicon Mac, with 100 other values of 1 KB in the vault.
-Numbers from real phones will follow.
+Typical time for 1 KB from Dart, measured in CI on emulators. Real phones will
+differ; those numbers are still missing.
 
-| | |
-|---|---|
-| Read 1 KB | 0.003 ms |
-| Save 1 KB | 10 ms, nearly all of it waiting for the disk |
-| Unlock with a passphrase | 80 ms |
+| | Android 7 | Android 16 | iPhone simulator |
+|---|---|---|---|
+| Save | 3.3 ms | 4.2 ms | 2.7 ms |
+| Read | 0.5 ms | 1.3 ms | 0.2 ms |
+| Unlock with the device key | 3.0 ms | 5.4 ms | 2.3 ms |
+
+Unlocking with a passphrase takes about 80 ms on an Apple silicon Mac. That is
+intended: it makes guessing slow.
 
 Measure it yourself: `cd rust && cargo run --release -p vaultkit_core --example bench`
 
