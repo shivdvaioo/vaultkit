@@ -3,6 +3,12 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      ios:
+        description: Also test on an iPhone simulator, on a macOS runner
+        type: boolean
+        default: true
   schedule:
     - cron: "0 6 * * 1" # new security advisories, every Monday
 permissions:
@@ -23,15 +29,14 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-      - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt
-      - run: cargo fmt --check
-      - run: cargo clippy --locked --all-targets -- -D warnings
-      - run: cargo test --locked
-      - run: cargo doc --locked --no-deps
+      - run: cargo fmt --all --check
+      - run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - run: cargo test --locked --workspace
+      - run: cargo doc --locked --no-deps -p vaultkit_core
         env:
           RUSTDOCFLAGS: -D warnings
       - name: Speed
-        run: cargo run --locked --release --example bench | tee -a "$GITHUB_STEP_SUMMARY"
+        run: cargo run --locked --release -p vaultkit_core --example bench | tee -a "$GITHUB_STEP_SUMMARY"
   advisories:
     name: Known vulnerabilities
     runs-on: ubuntu-latest
@@ -45,3 +50,69 @@ jobs:
           tool: cargo-audit
       - run: cargo audit --deny warnings
         working-directory: rust
+  android:
+    name: Android (API ${{ matrix.api }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [24, 36]
+    defaults:
+      run:
+        working-directory: example
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version: 3.44.7
+          cache: true
+      - run: dart format --output=none --set-exit-if-changed ../lib ../hook .
+      - run: flutter analyze ..
+      # Build first, so the emulator does not compete with Gradle.
+      - run: flutter build apk --debug --target-platform android-x64
+      - name: Allow KVM and make room for the emulator
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.api == 36 && 'google_apis' || 'default' }}
+          arch: x86_64
+          profile: pixel_6
+          disk-size: 3000M
+          working-directory: example
+          script: flutter test integration_test
+  ios:
+    name: iPhone simulator
+    if: inputs.ios
+    runs-on: macos-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: example
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version: 3.44.7
+          cache: true
+      - name: Start a simulator
+        run: |
+          udid=$(xcrun simctl list devices available --json | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))] | first | .udid')
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid"
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+      - run: flutter test integration_test -d "$UDID"

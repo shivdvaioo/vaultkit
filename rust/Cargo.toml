@@ -1,26 +1,36 @@
 [package]
-name = "vaultkit_core"
+name = "vaultkit"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.89"
-description = "Encrypted key-value storage in one file: AES-256-GCM, Argon2id, tamper detection."
+description = "Connects vaultkit_core to Flutter, Android Keystore and the Secure Enclave."
 license = "MIT"
-repository = "https://github.com/shivdvaioo/vaultkit"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "staticlib"]
 
 [dependencies]
-aes-gcm = { version = "0.11.1", default-features = false, features = ["aes", "alloc", "zeroize"] }
-argon2 = { version = "0.6.0", default-features = false, features = ["alloc", "zeroize"] }
-getrandom = "0.4.4"
-thiserror = "2"
+flutter_rust_bridge = "=2.13.0"
+vaultkit_core = { path = "core" }
 zeroize = "1.9"
 
-[dev-dependencies]
-tempfile = "3"
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.22.5"
+
+[target.'cfg(target_os = "ios")'.dependencies]
+security-framework = "3.7"
 
 [lints.rust]
-unsafe_code = "forbid"
-missing_docs = "warn"
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
+
+[workspace]
+members = ["core"]
 
 # Key derivation is unusably slow without optimization, also in tests.
 [profile.dev.package."*"]
 opt-level = 3
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = "debuginfo"

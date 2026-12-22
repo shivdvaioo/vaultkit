@@ -3,9 +3,14 @@
 Encrypted storage for tokens and other small secrets in a Flutter app, with all
 cryptography in Rust.
 
-> **Status:** the Rust core works and is tested. The Flutter plugin, Android
-> Keystore and iOS Keychain come next. Nobody has audited this code, so do not
-> protect real secrets with it yet.
+> **Status:** early. Nobody has audited this code, so do not protect real
+> secrets with it yet.
+
+```dart
+final vault = await Vault.open('session');
+await vault.putString('auth_token', token);
+final token = await vault.getString('auth_token'); // null if missing
+```
 
 ## What it does
 
@@ -18,11 +23,27 @@ cryptography in Rust.
 | Forgets | Keys and decrypted values are wiped from Rust memory after use |
 | Survives crashes | You find the old file or the new one, never a mix |
 
-```rust
-let mut vault = Vault::create("app.vault", Key::Passphrase(b"..."), KdfParams::default())?;
-vault.put("auth_token", token)?;
-let token = vault.get("auth_token")?;   // None if missing
-vault.lock();                           // wipes the key
+## Two ways to protect a vault
+
+| | Key | Opens with |
+|---|---|---|
+| `Vault.open('session')` | In Android Keystore or the Secure Enclave. It cannot leave the phone. | This app on this phone |
+| `Vault.open('notes', passphrase: text)` | Made from the passphrase with Argon2id | The passphrase, on any phone |
+
+`rotateKey` encrypts everything again and can switch between the two. `lock`
+wipes the key from memory.
+
+Every method throws a `VaultException` when it fails. Plan for one of them:
+
+```dart
+try {
+  return await Vault.open('session');
+} on VaultException catch (e) {
+  // For example after the app's data was restored on another phone.
+  if (e.error != VaultError.deviceKeyLost) rethrow;
+  await Vault.deleteVault('session');
+  return Vault.open('session'); // empty, so sign in again
+}
 ```
 
 ## How it works
@@ -40,7 +61,11 @@ device key (secure hardware)   or   passphrase -> Argon2id
               (tied to their name)
 ```
 
-The exact bytes on disk are described in [format.rs](rust/src/format.rs).
+Rust talks to the Secure Enclave directly, and to Android Keystore through one
+small [Kotlin file](android/src/main/kotlin/io/github/shivdvaioo/vaultkit/DeviceKey.kt).
+The key of a vault never passes through Dart, whose memory cannot be wiped.
+
+The exact bytes on disk are described in [format.rs](rust/core/src/format.rs).
 
 ## What it does not protect against
 
@@ -48,6 +73,8 @@ The exact bytes on disk are described in [format.rs](rust/src/format.rs).
   put back yesterday's vault. It is valid, so nothing looks wrong.
 - **Sizes.** The file shows how many values there are and how long they are.
 - **A phone that is already taken over** while the vault is unlocked.
+- **Values that Dart has read.** They stay in Dart's memory until it is reused,
+  and so does a passphrase.
 - **A weak passphrase.** Argon2id makes guessing slow, not impossible.
 - **Changed key or wrong passphrase?** Both are reported as `WrongKey`, because
   AES-GCM cannot tell them apart.
@@ -61,7 +88,7 @@ secrets: up to 16 MiB for one value, and best with far less in total. Only one
 ## Speed
 
 Typical time on an Apple silicon Mac, with 100 other values of 1 KB in the vault.
-Phone numbers will follow with the Flutter plugin.
+Phone numbers will follow.
 
 | | |
 |---|---|
@@ -69,14 +96,20 @@ Phone numbers will follow with the Flutter plugin.
 | Save 1 KB | 10 ms, nearly all of it waiting for the disk |
 | Unlock with a passphrase | 80 ms |
 
-Measure it yourself: `cd rust && cargo run --release --example bench`
+Measure it yourself: `cd rust && cargo run --release -p vaultkit_core --example bench`
+
+## Building
+
+You need [Rust](https://rustup.rs). `flutter run` then compiles the Rust code by
+itself. After changing `rust/src/api.rs`, run `flutter_rust_bridge_codegen generate`.
 
 ## Tests
 
 They run in [CI](.github/workflows/ci.yml): published test vectors for AES-GCM
 and Argon2id, a vault with every single byte changed in turn, a file cut off at
 every length, removed records, failed saves, and a stored file that every later
-version must still be able to read.
+version must still be able to read. The plugin is tested on Android emulators and
+an iPhone simulator with their real key stores.
 
 ## License
 

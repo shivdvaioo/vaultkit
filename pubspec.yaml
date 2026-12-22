@@ -1,0 +1,27 @@
+name: vaultkit
+description: >-
+  Encrypted storage for tokens and other small secrets, with the cryptography in
+  Rust and the key in Android Keystore or the Secure Enclave.
+version: 0.1.0
+repository: https://github.com/shivdvaioo/vaultkit
+publish_to: none
+
+environment:
+  sdk: ^3.12.0
+  flutter: ">=3.44.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_rust_bridge: 2.13.0
+  flutter_rust_bridge_hooks: 2.13.0
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: io.github.shivdvaioo.vaultkit
+        pluginClass: VaultKitPlugin

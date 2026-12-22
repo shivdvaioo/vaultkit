@@ -36,6 +36,10 @@ pub enum Error {
     /// A name, value or setting is outside the allowed limits.
     #[error("invalid input: {0}")]
     InvalidInput(&'static str),
+    /// The device key that protects the vault no longer exists, for example
+    /// because the file was moved to another phone. The values are lost.
+    #[error("the device key is gone")]
+    DeviceKeyLost,
     /// The key store of the device refused or failed.
     #[error("device key: {0}")]
     DeviceKey(String),

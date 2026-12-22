@@ -1,3 +1,7 @@
+> This was the first plan. The code differs in four places: names are encrypted
+> too, a seal covers the whole file, the key never passes through Dart, and the
+> plugin is built with native assets. The README describes the current state.
+
 # VaultKit: Architecture
 
 ## Layers
