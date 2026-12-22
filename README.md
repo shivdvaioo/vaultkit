@@ -58,7 +58,7 @@ You need Flutter 3.44 or newer and [Rust](https://rustup.rs), which compiles the
 core as part of your normal build. Works from Android 7 (API 24) and iOS 13.
 
 ```sh
-flutter pub add vaultkit --git-url https://github.com/shivdvaioo/vaultkit
+flutter pub add vaultkit
 ```
 
 Then `flutter run` as usual. The first build takes longer, because it compiles the
@@ -122,14 +122,17 @@ Future<Vault> openSession() async {
 
 ## How it works
 
-```mermaid
-flowchart TD
-    H["Device key<br>in secure hardware"] -->|encrypts| K
-    P["Passphrase"] -->|Argon2id| D["Derived key"]
-    D -->|encrypts| K["Data key<br>32 random bytes, in memory only while unlocked"]
-    K --> N["Names"]
-    K --> V["Values<br>each tied to its name"]
-    K --> S["Seal<br>over the whole file"]
+```
+device key (secure hardware)   or   passphrase -> Argon2id
+                     |
+                  encrypts
+                     v
+     data key: 32 random bytes, only in memory while unlocked
+                     |
+        +------------+-------------+
+        v            v             v
+      names        values     seal over the whole file
+              (tied to their name)
 ```
 
 A vault uses either the device key or a passphrase.

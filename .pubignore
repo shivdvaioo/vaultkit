@@ -1,0 +1,7 @@
+# Replaces .gitignore when publishing.
+target/
+.dart_tool/
+build/
+.DS_Store
+.github/
+docs/
