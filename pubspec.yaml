@@ -10,6 +10,11 @@ topics:
   - storage
   - rust
 
+# Named here because iOS needs no plugin class, so pub.dev would miss it.
+platforms:
+  android:
+  ios:
+
 environment:
   sdk: ^3.12.0
   flutter: ">=3.44.0"
