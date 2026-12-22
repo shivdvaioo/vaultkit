@@ -4,7 +4,11 @@ description: >-
   Rust and the key in Android Keystore or the Secure Enclave.
 version: 0.1.0
 repository: https://github.com/shivdvaioo/vaultkit
-publish_to: none
+topics:
+  - encryption
+  - security
+  - storage
+  - rust
 
 environment:
   sdk: ^3.12.0
@@ -13,6 +17,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # Exact, because the generated code only works with the version that made it.
   flutter_rust_bridge: 2.13.0
   flutter_rust_bridge_hooks: 2.13.0
 
